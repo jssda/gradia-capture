@@ -11,6 +11,7 @@ import { TOOLS, TOOL_SHORTCUTS } from './tools.js';
 import { GradiaSettings } from './settings.js';
 import { captureAndStoreScreenshot } from './screenshotStore.js';
 import { ResolutionOverlay } from './resolutionOverlay.js';
+import { OverlayReveal } from './overlayReveal.js';
 import { createOcrButton, createSettingsButton, setOcrButtonEnabled } from './gradiaIntegration.js';
 import { dispatchOcr } from './ocr/engine.js';
 import { destroyActiveToast } from './screenshotToast.js';
@@ -392,6 +393,7 @@ export default class GradiaCompanion extends Extension {
         this._bins = [];
         this._textEntry = null;
         this._pendingTextStroke = null;
+        this._overlayReveal = null;
 
         this._dragToolActive = false;
         this._dragToolStartX = 0;
@@ -1384,9 +1386,40 @@ export default class GradiaCompanion extends Extension {
 
         this._setTool('select');
         this._updateVisibilityForMode();
+
+        this._overlayReveal = new OverlayReveal({
+            getChrome: () => this._revealChrome(),
+            onReveal: active => this._resolutionOverlay?.setReveal(active),
+        });
+        this._overlayReveal.attach();
+    }
+
+    // 长按 Ctrl 时变淡并让出鼠标的浮层; 只处理遮挡桌面的可见组件,
+    // 画布与绘制输入层保持原样, 当前标注工具不受影响
+    _revealChrome() {
+        const ui = Main.screenshotUI;
+        const chrome = [];
+        if (this._toolbar)
+            chrome.push({actor: this._toolbar, dimOnDrag: true});
+        if (ui?._panel)
+            chrome.push({actor: ui._panel, dimOnDrag: true});
+        if (ui?._closeButton)
+            chrome.push({actor: ui._closeButton, dimOnDrag: true});
+        if (this._selectionHintLabel)
+            chrome.push({actor: this._selectionHintLabel});
+        if (this._trashButton)
+            chrome.push({actor: this._trashButton});
+        if (this._textEntry)
+            chrome.push({actor: this._textEntry});
+        return chrome;
     }
 
     _removeUI() {
+        if (this._overlayReveal) {
+            this._overlayReveal.detach();
+            this._overlayReveal = null;
+        }
+
         this._cancelTextEntry();
         this._destroyTrashButton();
 

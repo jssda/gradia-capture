@@ -5,11 +5,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const MIN_W = 100;
 const MIN_H = 50;
 const FADE_DURATION = 400;
+// 与 overlayReveal.js 的 REVEAL_OPACITY 保持一致
+const REVEAL_OPACITY = 64;
 
 export class ResolutionOverlay {
     constructor(primaryBin) {
         this._primaryBin = primaryBin;
         this._visible = false;
+        this._reveal = false;
         this._motionId = null;
 
         this._label = new St.Label({
@@ -52,6 +55,15 @@ export class ResolutionOverlay {
         }, 1);
     }
 
+    // 长按 Ctrl 透视时让分辨率数字一起变淡; 松开后恢复其自身状态
+    setReveal(active) {
+        this._reveal = active;
+        if (!this._visible)
+            return;
+        this._label.remove_all_transitions();
+        this._label.opacity = active ? REVEAL_OPACITY : 255;
+    }
+
     _fadeIn() {
         if (this._visible)
             return;
@@ -59,7 +71,7 @@ export class ResolutionOverlay {
         this._label.remove_all_transitions();
         this._label.visible = true;
         this._label.ease({
-            opacity: 255,
+            opacity: this._reveal ? REVEAL_OPACITY : 255,
             duration: FADE_DURATION,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
         });
