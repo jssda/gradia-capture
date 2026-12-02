@@ -62,11 +62,13 @@ The default is `rapidocr` (local, no AI service required):
 
 ### Result panel (fork-only)
 
-- Centered at the top of the screen, original text and translation **side by side**, with
-  independent scrolling for long texts;
+- Drag the title bar to move the panel; the position is remembered (`ocr-panel-position`)
+  and reused next time;
+- Original text and translation **side by side**, with independent scrolling for long texts;
 - OCR engine, translation engine and target language can be switched inside the panel;
   pressing "Recognize again" re-runs the pipeline immediately;
 - "Copy Original" / "Copy Translation" writes to the clipboard and closes the panel;
+- Select part of the text and press `Ctrl+C` to copy only the selection;
 - For read-only use the clipboard is still filled according to the configured copy mode.
 
 ### Other
@@ -215,7 +217,7 @@ rebases easy. After upgrading GNOME or rebasing, walk through the acceptance che
 - **Log out and back in after changing JS on Wayland**; `gnome-extensions disable/enable`
   does not reload ES modules.
 - The result panel is read-only (inside the shell, `St.Entry` does not get fcitx5
-  candidates; see upstream issue #19).
+  candidates; see upstream issue #19). Text can be selected for copying, but not edited.
 - Only GNOME 48 is tested; the 49–51 entries in `shell-version` come from upstream.
 - API keys stored in dconf are plain text; prefer the key file option.
 

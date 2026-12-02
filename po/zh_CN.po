@@ -553,6 +553,11 @@ msgstr "复制译文"
 msgid "Close"
 msgstr "关闭"
 
+#: src/ocr/toast.js:305
+msgid ""
+"Drag the title bar to move the panel; select text and press Ctrl+C to copy"
+msgstr "拖动标题栏可移动面板; 拖选文字后按 Ctrl+C 复制"
+
 #: src/ocr/toast.js:258
 msgid "Time"
 msgstr "耗时"

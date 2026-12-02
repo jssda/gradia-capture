@@ -17,9 +17,11 @@ const PANEL_GAP = 16;
 const PANEL_WIDTH_MAX = 940;
 const PANEL_WIDTH_MIN = 620;
 const PANEL_MARGIN = 24;
-const PANEL_MARGIN_TOP = 56;
+// 默认顶部位置, 相对工作区高度; 面板可拖动并把位置记到 gsettings, 这里只决定首次出现的位置
+const PANEL_TOP_RATIO = 0.16;
 const COLUMN_HEIGHT_MAX = 360;
 const ANIMATION_TIME = 160;
+const DRAG_BUTTON = 1;
 
 const ENGINE_LABELS = {
     gradia: () => _('Gradia app'),
@@ -39,6 +41,7 @@ let _busyToast = null;
 function _sectionTitle(text) {
     return new St.Label({
         text,
+        y_align: Clutter.ActorAlign.CENTER,
         style: 'font-size: 11px; font-weight: bold; opacity: 0.6;',
     });
 }
@@ -118,8 +121,11 @@ class OcrResultPanel {
         this._selectors = [];
         this._signalIds = [];
         this._onClose = onClose;
-        this._escId = 0;
         this._grab = null;
+        this._stageCaptureId = 0;
+        this._selectableTexts = [];
+        this._drag = null;
+        this._savedPosition = this._readSavedPosition();
 
         const monitor = Main.layoutManager.primaryMonitor;
         const monitorWidth = monitor?.width ?? 1280;
@@ -153,7 +159,7 @@ class OcrResultPanel {
     }
 
     _buildHeader() {
-        const header = new St.BoxLayout({vertical: false, style: 'spacing: 10px;'});
+        const header = new St.BoxLayout({vertical: false, style: 'spacing: 10px;', reactive: true});
 
         this._titleLabel = new St.Label({
             text: _('OCR'),
@@ -179,7 +185,40 @@ class OcrResultPanel {
         this._signalIds.push([closeButton, closeButton.connect('clicked', () => this.destroy())]);
         header.add_child(closeButton);
 
+        // 标题栏充当拖动把手; 正文区域留给文本选择
+        this._signalIds.push([header, header.connect('button-press-event', (_actor, event) => this._onDragStart(event))]);
+        this._signalIds.push([header, header.connect('motion-event', (_actor, event) => this._onDragMotion(event))]);
+        this._signalIds.push([header, header.connect('button-release-event', (_actor, event) => this._onDragEnd(event))]);
+
         this._container.add_child(header);
+    }
+
+    _onDragStart(event) {
+        if (this._destroyed || !this._container || event.get_button() !== DRAG_BUTTON)
+            return Clutter.EVENT_PROPAGATE;
+        const [x, y] = event.get_coords();
+        this._drag = {startX: x, startY: y, panelX: this._container.x, panelY: this._container.y};
+        return Clutter.EVENT_STOP;
+    }
+
+    _onDragMotion(event) {
+        if (!this._drag || this._destroyed || !this._container)
+            return Clutter.EVENT_PROPAGATE;
+        const [x, y] = event.get_coords();
+        const pos = this._clampPosition(
+            this._drag.panelX + Math.round(x - this._drag.startX),
+            this._drag.panelY + Math.round(y - this._drag.startY),
+            this._container.get_width(), this._container.get_height());
+        this._container.set_position(pos.x, pos.y);
+        return Clutter.EVENT_STOP;
+    }
+
+    _onDragEnd() {
+        if (!this._drag)
+            return Clutter.EVENT_PROPAGATE;
+        this._drag = null;
+        this._saveCurrentPosition();
+        return Clutter.EVENT_STOP;
     }
 
     _buildSelectors() {
@@ -263,6 +302,14 @@ class OcrResultPanel {
         const closeButton = this._makeButton(_('Close'), () => this.destroy());
         this._buttonsBox.add_child(closeButton);
 
+        this._hintLabel = new St.Label({
+            text: _('Drag the title bar to move the panel; select text and press Ctrl+C to copy'),
+            style: 'font-size: 11px; opacity: 0.55;',
+        });
+        this._hintLabel.clutter_text.line_wrap = true;
+        this._hintLabel.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        this._container.add_child(this._hintLabel);
+
         this._container.add_child(this._buttonsBox);
     }
 
@@ -290,6 +337,7 @@ class OcrResultPanel {
         this._langTitle.visible = hasTranslation;
 
         this._contentBox.destroy_all_children();
+        this._selectableTexts = [];
 
         const columnWidth = hasTranslation
             ? Math.round((this._width - PANEL_PADDING * 2 - PANEL_GAP) / 2)
@@ -315,7 +363,11 @@ class OcrResultPanel {
         });
         label.clutter_text.line_wrap = true;
         label.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        // St.Label 默认 ellipsize=END; 此时 ClutterText 的最小高度只有一行,
+        // 而 ScrollView 用最小高度算滚动范围, 长文本会显示不全且滚不动
+        label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         label.set_width(Math.max(120, width - 16));
+        this._makeSelectable(label.clutter_text);
 
         // St.ScrollView 的子节点必须实现 St.Scrollable, St.Label 不行, 外面包一层 BoxLayout
         const content = new St.BoxLayout({
@@ -329,6 +381,7 @@ class OcrResultPanel {
         const scroll = new St.ScrollView({
             hscrollbar_policy: St.PolicyType.NEVER,
             vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            overlay_scrollbars: true,
             child: content,
             style: 'background-color: rgba(255, 255, 255, 0.04); border-radius: 8px;',
         });
@@ -336,6 +389,48 @@ class OcrResultPanel {
 
         box.add_child(scroll);
         return box;
+    }
+
+    // 允许只复制选中的部分文字: 先让内部 ClutterText 自己处理鼠标拖选,
+    // Ctrl+C 由面板的 stage 捕获处理 (ClutterText 不可编辑时不会自行复制)
+    _makeSelectable(text) {
+        text.set_selectable(true);
+        text.reactive = true;
+
+        const background = text.get_selection_color();
+        background.red = 0x3a;
+        background.green = 0x7b;
+        background.blue = 0xd5;
+        background.alpha = 0xcc;
+        text.set_selection_color(background);
+
+        const foreground = text.get_selected_text_color();
+        foreground.red = 0xff;
+        foreground.green = 0xff;
+        foreground.blue = 0xff;
+        foreground.alpha = 0xff;
+        text.set_selected_text_color(foreground);
+
+        this._selectableTexts.push(text);
+        text.connect('button-press-event', () => {
+            for (const other of this._selectableTexts) {
+                if (other !== text)
+                    other.set_selection(0, 0);
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+    }
+
+    _copyCurrentSelection() {
+        for (const text of this._selectableTexts) {
+            // get_selection 返回空字符串/NULL 表示没有选中, 由 ClutterText 处理字符偏移
+            const selected = text.get_selection();
+            if (!selected)
+                continue;
+            St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, selected);
+            return true;
+        }
+        return false;
     }
 
     _selectEngine(id) {
@@ -420,8 +515,7 @@ class OcrResultPanel {
             return;
 
         const [, naturalHeight] = this._container.get_preferred_height(this._width);
-        const targetX = monitor.x + Math.round((monitor.width - this._width) / 2);
-        const targetY = monitor.y + PANEL_MARGIN_TOP;
+        const {x: targetX, y: targetY} = this._targetPosition(this._width, naturalHeight);
         const hiddenY = targetY - naturalHeight - 20;
 
         this._container.set_position(targetX, hiddenY);
@@ -436,7 +530,7 @@ class OcrResultPanel {
         });
 
         // 抓取键盘后 Esc 才能可靠到达面板 (Wayland 下没有 grabs 时按键属于应用窗口);
-        // 只拦截 Esc, 其它按键继续传递, 关闭时释放 grab 以免残留键盘抓取 (issue #1 P2-1)
+        // 只拦截 Esc / Ctrl+C, 其它按键继续传递, 关闭时释放 grab 以免残留键盘抓取 (issue #1 P2-1)
         try {
             const grab = Main.pushModal(this._container, {actionMode: Shell.ActionMode.NORMAL});
             if (grab.get_seat_state() === Clutter.GrabState.ALL)
@@ -447,12 +541,86 @@ class OcrResultPanel {
             console.warn(`[gradia-capture] OCR panel could not grab the keyboard: ${e.message}`);
         }
 
-        this._escId = this._container.connect('key-press-event', (_actor, event) => {
-            if (event.get_key_symbol() !== Clutter.KEY_Escape)
+        // 在面板容器上处理按键: pushModal 抓取键盘后, Clutter 的事件链从抓取者 (本面板)
+        // 开始, 不会经过 stage, 所以不能再依赖 global.stage 的捕获; 挂在容器上,
+        // 即使焦点在正文 ClutterText 上 (它会消费按键) 也能先一步收到 Esc / Ctrl+C
+        this._stageCaptureId = this._container.connect('captured-event', (_actor, event) => {
+            if (this._destroyed || event.type() !== Clutter.EventType.KEY_PRESS)
                 return Clutter.EVENT_PROPAGATE;
-            this.destroy();
-            return Clutter.EVENT_STOP;
+            const symbol = event.get_key_symbol();
+            if (symbol === Clutter.KEY_Escape) {
+                this.destroy();
+                return Clutter.EVENT_STOP;
+            }
+            const control = (event.get_state() & Clutter.ModifierType.CONTROL_MASK) !== 0;
+            if (control && (symbol === Clutter.KEY_c || symbol === Clutter.KEY_C)) {
+                if (this._copyCurrentSelection())
+                    return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
         });
+    }
+
+    _workArea() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor)
+            return {x: 0, y: 0, width: 1280, height: 800};
+        try {
+            const area = Main.layoutManager.getWorkAreaForMonitor(monitor.index ?? 0);
+            if (area && area.width > 0 && area.height > 0)
+                return area;
+        } catch (e) {
+            // 旧版 shell 没有这个 API 时退回整个显示器
+        }
+        return {x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height};
+    }
+
+    _readSavedPosition() {
+        if (!this._settings)
+            return null;
+        try {
+            const [x, y] = this._settings.get_value('ocr-panel-position').deep_unpack();
+            if (x >= 0 && y >= 0)
+                return {x, y};
+        } catch (e) {
+            console.warn(`[gradia-capture] OCR panel could not read its saved position: ${e.message}`);
+        }
+        return null;
+    }
+
+    _targetPosition(panelWidth, panelHeight) {
+        const work = this._workArea();
+        let x = work.x + Math.round((work.width - panelWidth) / 2);
+        let y = work.y + Math.round(work.height * PANEL_TOP_RATIO);
+        if (this._savedPosition) {
+            x = work.x + this._savedPosition.x;
+            y = work.y + this._savedPosition.y;
+        }
+        return this._clampPosition(x, y, panelWidth, panelHeight);
+    }
+
+    _clampPosition(x, y, panelWidth, panelHeight) {
+        const work = this._workArea();
+        const maxX = work.x + Math.max(0, work.width - panelWidth);
+        const maxY = work.y + Math.max(0, work.height - panelHeight);
+        return {
+            x: Math.min(Math.max(x, work.x), maxX),
+            y: Math.min(Math.max(y, work.y), maxY),
+        };
+    }
+
+    _saveCurrentPosition() {
+        if (!this._settings || !this._container)
+            return;
+        const work = this._workArea();
+        const x = Math.max(0, this._container.x - work.x);
+        const y = Math.max(0, this._container.y - work.y);
+        this._savedPosition = {x, y};
+        try {
+            this._settings.set_value('ocr-panel-position', new GLib.Variant('(ii)', [x, y]));
+        } catch (e) {
+            console.warn(`[gradia-capture] OCR panel could not save its position: ${e.message}`);
+        }
     }
 
     destroy() {
@@ -460,10 +628,11 @@ class OcrResultPanel {
             return;
         this._destroyed = true;
 
-        if (this._escId && this._container) {
-            this._container.disconnect(this._escId);
-            this._escId = 0;
+        if (this._stageCaptureId && this._container) {
+            this._container.disconnect(this._stageCaptureId);
+            this._stageCaptureId = 0;
         }
+        this._drag = null;
         if (this._grab) {
             try {
                 Main.popModal(this._grab);

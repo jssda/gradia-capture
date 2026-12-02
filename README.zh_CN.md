@@ -51,9 +51,11 @@
 
 ### 结果面板（fork 专属）
 
-- 屏幕顶部居中，原文与译文**左右并排对比**，内容过长可滚动；
+- 拖动标题栏可移动面板，位置会被记住（`ocr-panel-position`），下次直接在该位置弹出；
+- 原文与译文**左右并排对比**，内容过长可滚动；
 - 面板内直接切换 OCR 引擎、翻译引擎、目标语言，点「重新识别」立即重跑；
 - 点「复制原文 / 复制译文」写入剪贴板后，面板自动关闭；
+- 在正文里拖选部分文字后按 `Ctrl+C` 只复制选中部分；
 - 纯查看场景不需要复制，剪贴板内容始终按「复制模式」写入。
 
 ### 其他
@@ -196,7 +198,7 @@ git checkout local && git rebase master
   不是本扩展引入的；用 OBS/Kooha 等第三方录屏时按源码推断不受影响。详见
   [docs/RESEARCH-recording-vs-screenshot.md](docs/RESEARCH-recording-vs-screenshot.md)。
 - **Wayland 下改代码必须重登**，`gnome-extensions disable/enable` 不会重新加载 JS 模块。
-- 结果面板是只读的（Shell 内 `St.Entry` 拿不到 fcitx5 候选，见上游 issue #19），不做就地编辑。
+- 结果面板是只读的（Shell 内 `St.Entry` 拿不到 fcitx5 候选，见上游 issue #19），可以拖选部分文字复制，但不能就地编辑。
 - 仅 GNOME 48 实测；`shell-version` 里的 49–51 是沿用上游声明。
 - API key 明文存 dconf 不安全，建议使用 key 文件方式。
 

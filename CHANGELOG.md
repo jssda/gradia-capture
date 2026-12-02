@@ -61,6 +61,12 @@
   - RapidOCR 子进程通过 `Gio.SubprocessLauncher` 隔离 `PYTHONPATH`/`PYTHONHOME`/`PYTHONSTARTUP`，并设置 `PYTHONNOUSERSITE=1`；
   - 结果面板支持 `Esc` 关闭（`Main.pushModal` 抓取键盘，销毁时释放）；
   - 面板销毁时清理选择器菜单与信号，异步回调统一加存活判断，消除 `already disposed` 警告。
+- 结果面板交互改进（2026-12-02）：
+  - 标题栏可拖动移动面板，位置存入 `ocr-panel-position`（相对工作区），下次直接在该位置弹出；默认位置从屏幕顶部下移；
+  - 修复长文本显示不全且无法滚动：`St.Label` 默认 `ellipsize=END`，使内部 `ClutterText` 的最小高度只有一行，`ScrollView` 据此算出的滚动范围不足；
+  - 正文支持鼠标拖选部分文字，按 `Ctrl+C` 只复制选中部分；
+  - `Esc` 与 `Ctrl+C` 改为在面板容器的捕获阶段处理：`Main.pushModal` 抓取键盘后，Clutter 的事件链从抓取者（面板）开始而不再经过 stage，挂在 `global.stage` 上的捕获处理器收不到按键；
+  - 选择器行的文字标签改为垂直居中，与下拉按钮对齐。
 
 
 ## 升级上游的做法

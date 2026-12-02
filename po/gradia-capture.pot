@@ -540,6 +540,11 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+#: src/ocr/toast.js:305
+msgid ""
+"Drag the title bar to move the panel; select text and press Ctrl+C to copy"
+msgstr ""
+
 #: src/ocr/toast.js:258
 msgid "Time"
 msgstr ""
