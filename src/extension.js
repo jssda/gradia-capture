@@ -14,6 +14,8 @@ import { ResolutionOverlay } from './resolutionOverlay.js';
 import { OverlayReveal } from './overlayReveal.js';
 import { createOcrButton, createSettingsButton, setOcrButtonEnabled } from './gradiaIntegration.js';
 import { dispatchOcr } from './ocr/engine.js';
+import { closeResultWindow } from './ocr/resultWindow.js';
+import { destroyResultPreview } from './ocr/resultPreview.js';
 import { destroyActiveToast } from './screenshotToast.js';
 import { SelectionClearer } from './selectionClearer.js';
 import {_} from './i18n.js';
@@ -447,6 +449,8 @@ export default class GradiaCompanion extends Extension {
         this._gradiaSettings = null;
         this._settings = null;
         destroyActiveToast();
+        closeResultWindow();
+        destroyResultPreview();
 
         this._removeUI();
     }

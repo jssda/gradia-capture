@@ -162,6 +162,18 @@
       <default>'http://127.0.0.1:12334'</default>
       <summary>Custom proxy URL for Google Translate</summary>
     </key>
+    <key name="preview-position" type="(ii)">
+      <default>(-1, -1)</default>
+      <summary>Remembered OCR preview position; (-1, -1) means default position</summary>
+    </key>
+    <key name="preview-size" type="(ii)">
+      <default>(760, 340)</default>
+      <summary>Remembered OCR preview size</summary>
+    </key>
+    <key name="preview-close" type="as">
+      <default>['&lt;Escape&gt;']</default>
+      <summary>Close the OCR result preview</summary>
+    </key>
     <key name="ocr-panel-position" type="(ii)">
       <default>(-1, -1)</default>
       <summary>Remembered OCR result panel position relative to the work area; (-1, -1) means the default position</summary>

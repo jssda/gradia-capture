@@ -6,7 +6,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { isGradiaFlatpakInstalled, launchGradiaOcrForFile } from '../gradiaIntegration.js';
 import { ocrWithLlm } from './llm.js';
 import { ocrWithRapidOcr, rapidOcrPythonPath } from './rapidocr.js';
-import { destroyOcrBusyToast, showOcrBusyToast, showOcrToast } from './toast.js';
+import { destroyOcrBusyToast, showOcrBusyToast } from './toast.js';
+import { showResultWindow } from './resultWindow.js';
+import { showResultPreview } from './resultPreview.js';
+import { languageLabel, TARGET_LANGUAGES } from './languages.js';
 import { translateText } from '../translate.js';
 import { OcrError } from './errors.js';
 import {_, N_} from '../i18n.js';
@@ -314,6 +317,29 @@ function _busyMessage(provider, translateProvider) {
 }
 
 // OCR 入口: 按 ocr-provider 派发; 所有失败都转成可操作通知, 不向调用方抛异常.
+function _engineName(id) {
+    return {
+        gradia: () => _('Gradia app'),
+        rapidocr: () => _('RapidOCR (local engine)'),
+        llm: () => _('LLM'),
+    }[id]?.() ?? id;
+}
+
+function _translateName(id) {
+    return {
+        none: () => _('No translation'),
+        google: () => _('Google Translate'),
+        llm: () => _('LLM'),
+    }[id]?.() ?? id;
+}
+
+function _resultInfo(result, translateProvider, targetLang) {
+    const ms = result.ms?.total ?? 0;
+    return `${_('OCR engine')}: ${_engineName(result.engine)}   ` +
+        `${_('Translation')}: ${_translateName(translateProvider)}   ` +
+        `${_('Target language')}: ${languageLabel(targetLang)}   ${_('Time')}: ${ms} ms`;
+}
+
 export async function dispatchOcr(file, opts = {}) {
     const settings = _settingsFrom(opts);
     const started = GLib.get_monotonic_time();
@@ -356,30 +382,76 @@ export async function dispatchOcr(file, opts = {}) {
         destroyOcrBusyToast();
         _copyToClipboard(_clipboardText(settings, result));
 
-        const panelResult = {...result, notice: _translationNotice(result)};
-        showOcrToast({
-            ...panelResult,
-            translateProvider,
-            targetLang: settings.get_string('translate-target-lang'),
-            settings,
-            // 面板关闭(复制/关闭/Esc/被新面板替换)时才删临时文件, 重新识别还要用同一张图
-            onClose: tempFile ? () => _deleteTempFile(file) : null,
-            onRerun: async selection => {
-                showOcrBusyToast(_busyMessage(selection.ocrProvider, selection.translateProvider));
-                try {
-                    const rerun = await runOcr(file, {
-                        settings,
-                        extensionPath,
-                        ocrProvider: selection.ocrProvider,
-                        translateProvider: selection.translateProvider,
-                        targetLang: selection.targetLang,
-                    });
-                    _copyToClipboard(_clipboardText(settings, rerun));
-                    return {...rerun, notice: _translationNotice(rerun)};
-                } finally {
-                    destroyOcrBusyToast();
-                }
+        const targetLang = settings.get_string('translate-target-lang');
+        const persistSelection = selection => {
+            settings.set_string('ocr-provider', selection.ocrProvider);
+            settings.set_string('translate-provider', selection.translateProvider);
+            settings.set_string('translate-target-lang', selection.targetLang);
+        };
+        const payload = {
+            text: result.text,
+            translation: result.translation ?? null,
+            info: _resultInfo(result, translateProvider, targetLang),
+            notice: _translationNotice(result),
+            labels: {
+                original: _('Original Text'),
+                translation: _('Translation'),
+                copyOriginal: _('Copy Original'),
+                copyTranslation: _('Copy Translation'),
+                engine: _('OCR engine'),
+                translationLabel: _('Translation'),
+                targetLanguage: _('Target language'),
+                recognizeAgain: _('Recognize again'),
+                busy: _('Recognizing…'),
             },
+            selectors: {
+                ocrEngines: [
+                    {id: 'gradia', label: _('Gradia app')},
+                    {id: 'rapidocr', label: _('RapidOCR (local engine)')},
+                    {id: 'llm', label: _('LLM')},
+                ],
+                translateProviders: [
+                    {id: 'none', label: _('No translation')},
+                    {id: 'google', label: _('Google Translate')},
+                    {id: 'llm', label: _('LLM')},
+                ],
+                languages: TARGET_LANGUAGES.map(lang => ({id: lang.id, label: lang.label})),
+                current: {ocrProvider: provider, translateProvider, targetLang},
+            },
+        };
+        const onClose = tempFile ? () => _deleteTempFile(file) : null;
+        const openWindow = () => showResultWindow({
+            extensionPath,
+            payload,
+            onClose,
+            onSelection: persistSelection,
+            onRerun: async selection => {
+                persistSelection(selection);
+                const rerun = await runOcr(file, {
+                    settings,
+                    extensionPath,
+                    ocrProvider: selection.ocrProvider,
+                    translateProvider: selection.translateProvider,
+                    targetLang: selection.targetLang,
+                });
+                _copyToClipboard(_clipboardText(settings, rerun));
+                return {
+                    text: rerun.text,
+                    translation: rerun.translation ?? null,
+                    info: _resultInfo(rerun, selection.translateProvider, selection.targetLang),
+                    notice: _translationNotice(rerun),
+                };
+            },
+        });
+
+        // 先显示不抢焦点的浮层预览; 用户点 "Open Window" 后再打开完整窗口
+        showResultPreview({
+            text: result.text,
+            translation: result.translation ?? null,
+            info: _resultInfo(result, translateProvider, targetLang),
+            settings,
+            onOpen: openWindow,
+            onClose,
         });
 
         for (const warning of result.warnings)

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gradia-capture\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 15:45+0800\n"
+"POT-Creation-Date: 2026-12-03 14:16+0800\n"
 "PO-Revision-Date: 2026-10-19 10:00+0800\n"
 "Last-Translator: jssd\n"
 "Language-Team: Chinese (Simplified)\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 # 截图浮层
-#: src/extension.js:1356
+#: src/extension.js:1365
 msgid "Drag to Make a Selection"
 msgstr "拖动以选择区域"
 
@@ -224,15 +224,15 @@ msgstr "可在「设置 → 键盘」中配置。"
 msgid "Screenshot From %s"
 msgstr "截图 %s"
 
-#: src/screenshotStore.js:87
+#: src/screenshotStore.js:127
 msgid "Screenshots"
 msgstr "截图"
 
-#: src/screenshotStore.js:161
+#: src/screenshotStore.js:205
 msgid "Save Screenshot As…"
 msgstr "截图另存为…"
 
-#: src/screenshotStore.js:240
+#: src/screenshotStore.js:284
 msgid "Screenshot taken"
 msgstr "已获取截图"
 
@@ -331,32 +331,32 @@ msgstr ""
 "把下面的文字翻译成 %s，只输出译文，不要解释、不要加引号、不要 Markdown 代码"
 "块。"
 
-#: src/ocr/engine.js:25
+#: src/ocr/engine.js:41
 msgid ""
 "The Gradia app is not installed. Select another OCR engine in Settings → OCR "
 "& Translation."
 msgstr "未安装 Gradia 应用, 请在「设置 → OCR 与翻译」中选择其他 OCR 引擎."
 
-#: src/ocr/engine.js:26
+#: src/ocr/engine.js:42
 msgid "LLM OCR is disabled. Enable it in Settings → OCR & Translation."
 msgstr "LLM OCR 未启用, 请在「设置 → OCR 与翻译」中开启."
 
-#: src/ocr/engine.js:27
+#: src/ocr/engine.js:43
 msgid ""
 "OCR backend is not configured: fill in the base URL and model in Settings → "
 "OCR & Translation."
 msgstr "OCR 后端未配置: 请在「设置 → OCR 与翻译」中填写 Base URL 和模型名称."
 
-#: src/ocr/engine.js:28
+#: src/ocr/engine.js:44
 msgid "Cannot read the API key file. Check its path and permissions."
 msgstr "无法读取 API key 文件, 请检查路径和权限."
 
-#: src/ocr/engine.js:29
+#: src/ocr/engine.js:45
 msgid ""
 "The extra body is not valid JSON. Fix it in Settings → OCR & Translation."
 msgstr "附加请求体不是合法 JSON, 请在「设置 → OCR 与翻译」中修正."
 
-#: src/ocr/engine.js:30
+#: src/ocr/engine.js:46
 msgid ""
 "The model output was truncated. Disable thinking mode in the extra body "
 "({\"thinking\": {\"type\": \"disabled\"}}) or raise max_tokens."
@@ -364,110 +364,175 @@ msgstr ""
 "模型输出被截断: 可在附加请求体中关闭思考模式 ({\"thinking\": {\"type\": "
 "\"disabled\"}}) 或调高 max_tokens."
 
-#: src/ocr/engine.js:31
+#: src/ocr/engine.js:47
 msgid "The model returned no text. Check that the model supports image input."
 msgstr "模型没有返回文本, 请确认所用模型支持图片输入."
 
-#: src/ocr/engine.js:32
+#: src/ocr/engine.js:48
 msgid ""
 "The model returned unexpected JSON. The original text is still available."
 msgstr "模型返回了意外的 JSON 内容, 原文仍然可用."
 
-#: src/ocr/engine.js:33
+#: src/ocr/engine.js:49
 msgid "The request timed out."
 msgstr "请求超时."
 
-#: src/ocr/engine.js:34
+#: src/ocr/engine.js:50
 msgid "The service returned an HTTP error."
 msgstr "服务返回 HTTP 错误."
 
-#: src/ocr/engine.js:35
+#: src/ocr/engine.js:51
 msgid ""
 "Cannot reach the service. Check the base URL, network and proxy settings."
 msgstr "无法连接服务, 请检查 Base URL、网络和代理设置."
 
-#: src/ocr/engine.js:36
+#: src/ocr/engine.js:52
 msgid "The service returned an invalid response."
 msgstr "服务返回了无效响应."
 
-#: src/ocr/engine.js:37
+#: src/ocr/engine.js:53
 msgid "The translation backend is not configured."
 msgstr "翻译后端未配置."
 
-#: src/ocr/engine.js:38
+#: src/ocr/engine.js:54
 msgid "The translation service returned an unexpected response."
 msgstr "翻译服务返回了意外响应."
 
-#: src/ocr/engine.js:39
+#: src/ocr/engine.js:55
 msgid "The translation is empty."
 msgstr "译文为空."
 
-#: src/ocr/engine.js:40
+#: src/ocr/engine.js:56
 msgid "Unknown translation provider."
 msgstr "未知的翻译提供方."
 
-#: src/ocr/engine.js:41
+#: src/ocr/engine.js:57
 msgid ""
 "RapidOCR is not installed. Create the Python virtual environment as "
 "described in the documentation."
 msgstr "RapidOCR 环境未安装, 请按文档创建 Python 虚拟环境."
 
-#: src/ocr/engine.js:42
+#: src/ocr/engine.js:58
 msgid ""
 "RapidOCR timed out. Select a smaller area or increase the timeout in "
 "Settings."
 msgstr "RapidOCR 超时, 请缩小选区或在设置中调大超时时间."
 
-#: src/ocr/engine.js:43
+#: src/ocr/engine.js:59
 msgid "No text was recognized in the selection."
 msgstr "选区内没有识别到文字."
 
-#: src/ocr/engine.js:44
+#: src/ocr/engine.js:60
 msgid "The screenshot file could not be read."
 msgstr "无法读取截图文件."
 
-#: src/ocr/engine.js:45
+#: src/ocr/engine.js:61
 msgid ""
 "RapidOCR could not load its models. Recreate the Python environment as "
 "described in the documentation."
 msgstr "RapidOCR 加载模型失败, 请按文档重建 Python 环境."
 
-#: src/ocr/engine.js:46 src/ocr/engine.js:164
+#: src/ocr/engine.js:62 src/ocr/engine.js:180
 msgid "OCR failed."
 msgstr "OCR 失败."
 
-#: src/ocr/engine.js:47
+#: src/ocr/engine.js:63
 msgid "The selected OCR engine is not available yet."
 msgstr "所选的 OCR 引擎尚不可用."
 
-#: src/ocr/engine.js:170
+#: src/ocr/engine.js:186
 #, javascript-format
 msgid "Translation failed (%s). The original text is still available."
 msgstr "翻译失败 (%s), 原文仍然可用."
 
-#: src/ocr/engine.js:173
+#: src/ocr/engine.js:189
 msgid "The text was too long; only the first part was translated."
 msgstr "文本过长, 只翻译了前面一部分."
 
-#: src/ocr/engine.js:182 src/ocr/engine.js:333
+#: src/ocr/engine.js:198 src/ocr/engine.js:372
 msgid "OCR failed"
 msgstr "OCR 失败"
 
-#: src/ocr/engine.js:299
+#: src/ocr/engine.js:315
 msgid "Recognizing text and translating…"
 msgstr "正在识别并翻译…"
 
-#: src/ocr/engine.js:300
+#: src/ocr/engine.js:316
 msgid "Running local OCR…"
 msgstr "正在本地识别…"
 
-#: src/ocr/engine.js:300 src/ocr/toast.js:474
+#: src/ocr/engine.js:316 src/ocr/toast.js:715
 msgid "Recognizing text…"
 msgstr "正在识别文字…"
 
-#: src/ocr/engine.js:333
+#: src/ocr/engine.js:322 src/ocr/engine.js:409 src/ocr/toast.js:27
+msgid "Gradia app"
+msgstr "Gradia 应用"
+
+#: src/ocr/engine.js:323 src/ocr/engine.js:410 src/ocr/toast.js:28
+#: src/ocr/toast.js:231 src/prefs/ocrPage.js:164
+msgid "RapidOCR (local engine)"
+msgstr "RapidOCR (本地引擎)"
+
+#: src/ocr/engine.js:324 src/ocr/engine.js:332 src/ocr/engine.js:411
+#: src/ocr/engine.js:416 src/ocr/toast.js:29 src/ocr/toast.js:35
+#: src/ocr/toast.js:232 src/ocr/toast.js:244 src/prefs/ocrPage.js:18
+msgid "LLM"
+msgstr "LLM"
+
+#: src/ocr/engine.js:330 src/ocr/engine.js:414 src/ocr/toast.js:33
+#: src/ocr/toast.js:242 src/prefs/ocrPage.js:16
+msgid "No translation"
+msgstr "不翻译"
+
+#: src/ocr/engine.js:331 src/ocr/engine.js:415 src/ocr/toast.js:34
+#: src/ocr/toast.js:243
+msgid "Google Translate"
+msgstr "Google 翻译"
+
+#: src/ocr/engine.js:338 src/ocr/engine.js:401 src/ocr/toast.js:227
+#: src/prefs/ocrPage.js:157
+msgid "OCR engine"
+msgstr "OCR 引擎"
+
+#: src/ocr/engine.js:339 src/ocr/engine.js:398 src/ocr/engine.js:402
+#: src/ocr/resultPreview.js:377 src/ocr/toast.js:237 src/ocr/toast.js:348
+#: src/prefs/ocrPage.js:225
+msgid "Translation"
+msgstr "译文"
+
+#: src/ocr/engine.js:340 src/ocr/engine.js:403 src/ocr/toast.js:249
+#: src/prefs/ocrPage.js:97
+msgid "Target language"
+msgstr "目标语言"
+
+#: src/ocr/engine.js:340 src/ocr/toast.js:331
+msgid "Time"
+msgstr "耗时"
+
+#: src/ocr/engine.js:372
 msgid "No screenshot was captured."
 msgstr "没有捕获到截图."
+
+#: src/ocr/engine.js:397 src/ocr/resultPreview.js:351 src/ocr/toast.js:346
+msgid "Original Text"
+msgstr "原文"
+
+#: src/ocr/engine.js:399 src/ocr/toast.js:290
+msgid "Copy Original"
+msgstr "复制原文"
+
+#: src/ocr/engine.js:400 src/ocr/toast.js:296
+msgid "Copy Translation"
+msgstr "复制译文"
+
+#: src/ocr/engine.js:404 src/ocr/toast.js:263
+msgid "Recognize again"
+msgstr "重新识别"
+
+#: src/ocr/engine.js:405 src/ocr/toast.js:469
+msgid "Recognizing…"
+msgstr "正在识别…"
 
 #: src/ocr/llm.js:11
 msgid ""
@@ -496,79 +561,30 @@ msgstr "识别截图中的全部文字并翻译。"
 msgid "识别截图中的全部文字。"
 msgstr "识别截图中的全部文字。"
 
-#: src/ocr/toast.js:24
-msgid "Gradia app"
-msgstr "Gradia 应用"
+#: src/ocr/resultPreview.js:91 src/ocr/resultPreview.js:93
+msgid "No text"
+msgstr "无文本"
 
-#: src/ocr/toast.js:25 src/ocr/toast.js:168 src/prefs/ocrPage.js:164
-msgid "RapidOCR (local engine)"
-msgstr "RapidOCR (本地引擎)"
-
-#: src/ocr/toast.js:26 src/ocr/toast.js:32 src/ocr/toast.js:169
-#: src/ocr/toast.js:181 src/prefs/ocrPage.js:18
-msgid "LLM"
-msgstr "LLM"
-
-#: src/ocr/toast.js:30 src/ocr/toast.js:179 src/prefs/ocrPage.js:16
-msgid "No translation"
-msgstr "不翻译"
-
-#: src/ocr/toast.js:31 src/ocr/toast.js:180
-msgid "Google Translate"
-msgstr "Google 翻译"
-
-#: src/ocr/toast.js:135 src/ocr/toast.js:257 src/prefs/ocrPage.js:151
-msgid "OCR"
-msgstr "文字识别"
-
-#: src/ocr/toast.js:135 src/ocr/toast.js:257
+#: src/ocr/resultPreview.js:297 src/ocr/toast.js:330
 msgid "OCR + Translation"
 msgstr "OCR + 翻译"
 
-#: src/ocr/toast.js:164 src/prefs/ocrPage.js:157
-msgid "OCR engine"
-msgstr "OCR 引擎"
-
-#: src/ocr/toast.js:174 src/ocr/toast.js:274 src/prefs/ocrPage.js:225
-msgid "Translation"
-msgstr "译文"
-
-#: src/ocr/toast.js:186 src/prefs/ocrPage.js:97
-msgid "Target language"
-msgstr "目标语言"
-
-#: src/ocr/toast.js:200
-msgid "Recognize again"
-msgstr "重新识别"
-
-#: src/ocr/toast.js:227
-msgid "Copy Original"
-msgstr "复制原文"
-
-#: src/ocr/toast.js:233
-msgid "Copy Translation"
-msgstr "复制译文"
-
-#: src/ocr/toast.js:239
+#: src/ocr/resultPreview.js:309 src/ocr/toast.js:302
 msgid "Close"
 msgstr "关闭"
 
-#: src/ocr/toast.js:305
+#: src/ocr/resultPreview.js:393
+msgid "Open Window"
+msgstr "打开窗口"
+
+#: src/ocr/toast.js:165 src/ocr/toast.js:330 src/prefs/ocrPage.js:151
+msgid "OCR"
+msgstr "文字识别"
+
+#: src/ocr/toast.js:306
 msgid ""
 "Drag the title bar to move the panel; select text and press Ctrl+C to copy"
 msgstr "拖动标题栏可移动面板; 拖选文字后按 Ctrl+C 复制"
-
-#: src/ocr/toast.js:258
-msgid "Time"
-msgstr "耗时"
-
-#: src/ocr/toast.js:272
-msgid "Original Text"
-msgstr "原文"
-
-#: src/ocr/toast.js:342
-msgid "Recognizing…"
-msgstr "正在识别…"
 
 #: src/prefs/ocrPage.js:10
 msgid "Gradia app (hand the screenshot over)"
